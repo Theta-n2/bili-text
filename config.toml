@@ -1,0 +1,116 @@
+# =============================================================================
+# bili-text 默认配置
+# -----------------------------------------------------------------------------
+# · 本文件是工具的默认配置，可直接修改；也可用 `--config 其它文件.toml` 指定。
+# · 配置中的相对路径（output_dir / models_dir / cookies.file）都相对于
+#   “本配置文件所在目录”解析。
+# · 命令行参数优先级高于配置文件，例如 --mode whisper、--model、--output-dir。
+# · 查看最终生效配置：`bili-text config`
+# =============================================================================
+
+[general]
+# 文本来源策略：
+#   "auto"     = 优先 B 站字幕（人工 CC / AI 字幕），没有字幕时自动用 whisper.cpp
+#   "subtitle" = 只用 B 站字幕，没有字幕直接报错（快、不占 CPU）
+#   "whisper"  = 忽略字幕，始终下载音频并用 whisper.cpp 转录（适合校对/无字幕视频）
+mode = "auto"
+
+# 输出目录（相对本文件所在目录；也可写绝对路径）
+output_dir = "output"
+
+# 输出格式，可组合："txt" 纯文本、"srt" 带时间轴字幕
+formats = ["txt", "srt"]
+
+# 输出文件名模板，可用占位符：
+#   {title}    视频标题      {bvid}    BV 号
+#   {uploader} UP 主         {date}    发布日期（YYYY-MM-DD）
+#   {part}     分 P 标题      {aid}     av 号
+# 注意：文件名中的 / \ : * ? " < > | 会被替换为下划线。
+filename = "{title} [{bvid}]"
+
+# 目标文件已存在时：false = 自动追加 (2)、(3) 避免覆盖；true = 直接覆盖
+overwrite = false
+
+# 临时文件目录（下载的音频、wav、字幕中间文件），留空 = 系统临时目录。
+# 若系统 /tmp 空间小，可改为 "./.cache"（相对本文件）。
+work_dir = ""
+
+# 保留中间文件并输出更详细信息（排查问题时可用，等同 --verbose）
+# verbose = false
+
+[subtitle]
+# 字幕语言优先级，从左到右取第一个可用的。
+# B 站常见：zh-Hans / zh-CN（简体）、zh-Hant / zh-HK（繁体）、
+# 平台 AI 字幕常显示为 ai-zh / ai-en，另有 en-US、ja、ko。
+# 注意：B 站字幕接口需要登录 Cookie 才返回列表。
+languages = ["zh-Hans", "zh-CN", "zh-Hant", "zh-HK", "zh-TW", "zh", "ai-zh", "en-US", "en", "ai-en", "ja", "ko"]
+
+[whisper]
+# whisper.cpp 可执行文件名或绝对路径
+binary = "whisper-cli"
+
+# 模型文件：可写相对 models_dir 的文件名，也可写完整路径。
+# 推荐先执行：bili-text models --download large-v3-turbo
+model = "large-v3-turbo"
+
+# 模型存放目录（bili-text models list / download 都使用这里）
+models_dir = "models"
+
+# 识别语言："zh" 中文、"en" 英文、"auto" 自动检测
+language = "zh"
+
+# CPU 线程数，0 = 自动（最多 8 线程）
+threads = 0
+
+# 初始提示词：中文提示有助于模型输出简体中文；留空则不传
+prompt = "以下是普通话的句子。"
+
+# 把 whisper 输出的繁体中文自动转换为简体（需要系统安装 opencc）
+convert_t2s = true
+
+# 追加给 whisper-cli 的额外参数，例如：
+#   ["-ng"]         强制用 CPU（GPU 驱动异常时）
+#   ["-fa"]         开启 flash attention
+#   ["--beam-size", "5"]
+extra_args = []
+
+[download]
+# 仅下载音频时传给 yt-dlp 的格式串
+audio_format = "bestaudio/best"
+
+# 需要保存视频文件时使用的格式串（bv*+ba/b 表示最佳视频+音频，需 ffmpeg 合并）
+video_format = "bv*+ba/b"
+
+# 是否保留下载的音频（保留时复制到输出目录，文件名与文本相同）
+keep_audio = false
+
+# 是否同时下载视频原文件到输出目录（体积较大）
+save_video = false
+
+# 网络重试次数
+retries = 3
+
+[cookies]
+# Cookie 来源：
+#   "auto"    = 自动寻找 Firefox / Chromium 配置（推荐，B 站已登录即可）
+#   "browser" = 使用 browser/profile 指定浏览器
+#   "file"    = 使用 cookies.txt（Netscape 格式）
+#   "none"    = 不携带 Cookie（B 站字幕通常无法获取，会自动改用 whisper）
+mode = "auto"
+
+# 浏览器名称：firefox / chromium / chrome / edge / brave
+browser = "firefox"
+
+# 浏览器配置目录或配置名，留空 = 自动探测。
+# Firefox 可写绝对路径（本机为 ~/.config/mozilla/firefox/<profile>），
+# Chromium 系可写 "Default" 等配置名。
+profile = ""
+
+# mode = "file" 时使用的 cookies.txt 路径（相对本文件）。
+# 导出方式见 README「Cookie 配置」；文件只读也可用（工具会复制到临时目录）。
+file = ""
+
+[models]
+# 下载 whisper.cpp 模型时的镜像地址，按顺序尝试。
+# 国内直连 huggingface.co 往往超时，默认优先 hf-mirror.com。
+base_urls = ["https://hf-mirror.com", "https://huggingface.co"]

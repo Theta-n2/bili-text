@@ -1,0 +1,16 @@
+# Python
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 工具产物
+models/
+output/
+*.part
+.cache/
+
+# 本地配置（默认 config.toml 会提交，个人覆盖配置请用 config.local.toml）
+config.local.toml
+cookies.txt

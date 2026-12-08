@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# 便捷入口：在项目目录内调用 uv 运行 CLI。
+# 首次使用请先执行 `uv sync`（见 README.md）。
+set -euo pipefail
+
+dir="$(dirname "$(readlink -f "$0")")"
+cd "$dir"
+
+# 沙盒/只读 HOME 下 ~/.cache/uv 不可写时，回退到项目内缓存
+if [ -z "${UV_CACHE_DIR:-}" ]; then
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/uv"
+  if mkdir -p "$cache" 2>/dev/null && [ -w "$cache" ]; then
+    export UV_CACHE_DIR="$cache"
+  else
+    export UV_CACHE_DIR="$dir/.uv-cache"
+  fi
+fi
+
+exec uv run --quiet bili-text "$@"
