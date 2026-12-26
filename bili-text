@@ -6,7 +6,7 @@ set -euo pipefail
 dir="$(dirname "$(readlink -f "$0")")"
 cd "$dir"
 
-# 沙盒/只读 HOME 下 ~/.cache/uv 不可写时，回退到项目内缓存
+# 只读 HOME 下 ~/.cache/uv 不可写时，回退到项目内缓存
 if [ -z "${UV_CACHE_DIR:-}" ]; then
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/uv"
   if mkdir -p "$cache" 2>/dev/null && [ -w "$cache" ]; then

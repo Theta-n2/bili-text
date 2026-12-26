@@ -2,6 +2,7 @@
 # bili-text 默认配置
 # -----------------------------------------------------------------------------
 # · 本文件是工具的默认配置，可直接修改；也可用 `--config 其它文件.toml` 指定。
+# · 个人覆盖配置可放在同目录 config.local.toml（优先级高于本文件且已被 git 忽略）。
 # · 配置中的相对路径（output_dir / models_dir / cookies.file）都相对于
 #   “本配置文件所在目录”解析。
 # · 命令行参数优先级高于配置文件，例如 --mode whisper、--model、--output-dir。
@@ -26,7 +27,7 @@ formats = ["txt", "srt"]
 #   {uploader} UP 主         {date}    发布日期（YYYY-MM-DD）
 #   {part}     分 P 标题      {aid}     av 号
 # 注意：文件名中的 / \ : * ? " < > | 会被替换为下划线。
-filename = "{title} [{bvid}]"
+filename = "{bvid}"
 
 # 目标文件已存在时：false = 自动追加 (2)、(3) 避免覆盖；true = 直接覆盖
 overwrite = false
@@ -43,7 +44,20 @@ work_dir = ""
 # B 站常见：zh-Hans / zh-CN（简体）、zh-Hant / zh-HK（繁体）、
 # 平台 AI 字幕常显示为 ai-zh / ai-en，另有 en-US、ja、ko。
 # 注意：B 站字幕接口需要登录 Cookie 才返回列表。
-languages = ["zh-Hans", "zh-CN", "zh-Hant", "zh-HK", "zh-TW", "zh", "ai-zh", "en-US", "en", "ai-en", "ja", "ko"]
+languages = [
+  "zh-Hans",
+  "zh-CN",
+  "zh-Hant",
+  "zh-HK",
+  "zh-TW",
+  "zh",
+  "ai-zh",
+  "en-US",
+  "en",
+  "ai-en",
+  "ja",
+  "ko",
+]
 
 [whisper]
 # whisper.cpp 可执行文件名或绝对路径
@@ -102,7 +116,7 @@ mode = "auto"
 browser = "firefox"
 
 # 浏览器配置目录或配置名，留空 = 自动探测。
-# Firefox 可写绝对路径（本机为 ~/.config/mozilla/firefox/<profile>），
+# Firefox 可写绝对路径（例如 ~/.config/mozilla/firefox/<profile>），
 # Chromium 系可写 "Default" 等配置名。
 profile = ""
 

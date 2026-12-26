@@ -26,7 +26,7 @@ class GeneralConfig:
     mode: str = "auto"
     output_dir: str = "output"
     formats: list[str] = field(default_factory=lambda: ["txt", "srt"])
-    filename: str = "{title} [{bvid}]"
+    filename: str = "{bvid}"
     overwrite: bool = False
     work_dir: str = ""
     verbose: bool = False
@@ -168,7 +168,7 @@ def _build_general(data: dict[str, Any], warnings: list[str]) -> GeneralConfig:
         mode=_str(data, "mode", "auto", "[general] mode"),
         output_dir=_str(data, "output_dir", "output", "[general] output_dir"),
         formats=_str_list(data, "formats", ["txt", "srt"], "[general] formats"),
-        filename=_str(data, "filename", "{title} [{bvid}]", "[general] filename"),
+        filename=_str(data, "filename", "{bvid}", "[general] filename"),
         overwrite=_bool(data, "overwrite", False, "[general] overwrite"),
         work_dir=_str(data, "work_dir", "", "[general] work_dir"),
         verbose=_bool(data, "verbose", False, "[general] verbose"),
@@ -263,6 +263,7 @@ def _search_config(explicit: str | Path | None, cwd: Path) -> Path | None:
         return path.resolve()
 
     for candidate in (
+        cwd / "config.local.toml",
         cwd / "config.toml",
         Path.home() / ".config" / "bili-text" / "config.toml",
     ):
@@ -275,7 +276,12 @@ def load_config(
     path: str | Path | None = None,
     cwd: Path | None = None,
 ) -> Config:
-    """加载配置；path 为空时按 cwd/config.toml → ~/.config/bili-text/config.toml 查找。"""
+    """加载配置。
+
+    path 为空时按 BILI_TEXT_CONFIG → cwd/config.local.toml →
+    cwd/config.toml → ~/.config/bili-text/config.toml 查找，只使用第一个
+    找到的文件；显式 --config 优先级最高。
+    """
     cwd = Path(cwd or Path.cwd())
     config_path = _search_config(path, cwd)
 

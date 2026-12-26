@@ -32,7 +32,7 @@ URL ──► yt-dlp 解析元数据 ──► 有可用字幕？ ──是─�
 | opencc（可选） | whisper 结果繁转简 | `pacman -S opencc`；未安装时自动跳过 |
 | Firefox/Chromium | 自动读取已登录的 B 站 Cookie（可选） | 系统已装 |
 
-> 已在 Arch Linux + Intel Core Ultra 7 155H（Meteor Lake，无 NVIDIA GPU）+ whisper.cpp 1.9.6 上实测。
+> 下文以 Arch Linux 为例；其他发行版的包名和工具路径可能不同，按需调整即可。
 
 ## 快速开始
 
@@ -52,8 +52,8 @@ uv sync                      # 首次：创建 .venv 并安装 yt-dlp
 
 ```
 output/
-├── 【官方 MV】Never Gonna Give You Up - Rick Astley [BV1GJ411x7h7].txt
-└── 【官方 MV】Never Gonna Give You Up - Rick Astley [BV1GJ411x7h7].srt
+├── BV1GJ411x7h7.txt
+└── BV1GJ411x7h7.srt
 ```
 
 TXT 开头带标题、UP 主、链接、时长、来源，正文按自然段合并，并标了起始时间：
@@ -65,12 +65,24 @@ TXT 开头带标题、UP 主、链接、时长、来源，正文按自然段合�
 - 链接：https://www.bilibili.com/video/BV……
 - 时长：3:32（212 秒）
 - 来源：B站字幕（zh-Hans）
-- 生成：bili-text 0.1.0，2026-12-08 20:52
+- 生成：bili-text 0.1.0，YYYY-MM-DD HH:MM
 
 ---
 
 [0:18] 第一段文字……
 ```
+
+## 加入 PATH（可选）
+
+希望在任意目录直接输入 `bili-text` 时，可把项目目录加入当前用户的 PATH：
+
+```bash
+./scripts/add-to-path.sh        # 写入 ~/.bashrc 的受管区块，可重复执行
+source ~/.bashrc                # 当前终端生效；新终端会自动生效
+./scripts/remove-from-path.sh   # 移除该区块
+```
+
+脚本只修改 `~/.bashrc`，不需要 root。默认加入项目根目录；需要改其他 shell 启动文件时可用 `BILI_TEXT_RC_FILE=/path/to/rc` 指定。脚本不会改变当前已打开终端的 PATH，移除后新开终端生效。
 
 ## 常用命令
 
@@ -109,13 +121,16 @@ TXT 开头带标题、UP 主、链接、时长、来源，正文按自然段合�
 
 ## 配置
 
-默认配置文件是项目根目录的 [`config.toml`](config.toml)，每项都有注释。查找顺序：
+默认配置文件是项目根目录的 [`config.toml`](config.toml)，每项都有注释。查找顺序（只使用第一个找到的文件）：
 
 1. `--config <路径>`
 2. 环境变量 `BILI_TEXT_CONFIG`
-3. 当前目录的 `config.toml`
-4. `~/.config/bili-text/config.toml`
-5. 都没有 → 使用内置默认值
+3. 当前目录的 `config.local.toml`（个人覆盖，已被 `.gitignore` 忽略）
+4. 当前目录的 `config.toml`
+5. `~/.config/bili-text/config.toml`
+6. 都没有 → 使用内置默认值
+
+`config.local.toml` 不会与 `config.toml` 合并：找到它时不会读取 `config.toml`，其中没写的配置项使用内置默认值。入口脚本会在项目目录内启动，因此从任意目录执行 `bili-text` 时，第 3、4 项指项目根目录下的文件。
 
 配置中的相对路径都相对于**配置文件所在目录**解析，因此换目录运行也不会把输出写到奇怪的地方。
 
@@ -126,7 +141,7 @@ TXT 开头带标题、UP 主、链接、时长、来源，正文按自然段合�
 | `[general] mode` | `auto` | `auto` 字幕优先、失败转识别；`subtitle` 仅字幕；`whisper` 强制识别 |
 | `[general] output_dir` | `output` | 输出目录 |
 | `[general] formats` | `["txt", "srt"]` | 输出格式组合 |
-| `[general] filename` | `{title} [{bvid}]` | 可用 `{title}` `{bvid}` `{aid}` `{uploader}` `{date}` `{part}` `{part_title}` |
+| `[general] filename` | `{bvid}` | 可用 `{title}` `{bvid}` `{aid}` `{uploader}` `{date}` `{part}` `{part_title}` |
 | `[general] overwrite` | `false` | 同名文件追加 `(2)` 还是覆盖 |
 | `[subtitle] languages` | 简体优先 | 字幕语言优先级 |
 | `[whisper] model` | `large-v3-turbo` | 模型名（放 `models/ggml-<名字>.bin`）或 `.bin` 完整路径 |
@@ -251,12 +266,8 @@ curl -L -o models/ggml-large-v3-turbo.bin \
 
 ### 性能与 GPU
 
-- 实测（Intel Core Ultra 7 155H，whisper.cpp 默认后端，含音频下载与 ffmpeg 转码）：
-  - 68 秒中文口播视频 + `large-v3-turbo`：整条命令约 124 秒（约 1.8 倍音频时长）；
-  - 94 秒音乐/无人声视频 + `large-v3-turbo`：约 131 秒；
-  - `tiny` 处理 3 分 32 秒音频约 59 秒（仅用于核对流程，中文准确率低）。
-- 长视频按“音频时长 × 1.5～2.5”估算 CPU 耗时；有字幕时不会加载模型，通常几秒完成。
-- Arch 的 whisper.cpp 包可能带 OpenCL/Vulkan 后端。若 GPU 驱动异常导致报错，在配置里加：
+- 实际耗时取决于模型大小、CPU/GPU、线程数与音频长度；建议先用短视频试跑。有字幕时不会加载模型，通常几秒完成。
+- 部分发行版的 whisper.cpp 包可能带 OpenCL/Vulkan 后端。若 GPU 驱动异常导致报错，在配置里加：
 
 ```toml
 [whisper]
@@ -290,15 +301,15 @@ extra_args = ["-ng"]        # 禁用 GPU，强制 CPU
 
 **uv 报 “Read-only file system” 或无法创建缓存**
 
-受限环境（沙盒）下 `~/.cache/uv` 可能不可写。项目入口脚本会自动回退到项目内 `.uv-cache/`；也可手动：
+如果 `~/.cache/uv` 不可写，项目入口脚本会自动回退到项目内 `.uv-cache/`；也可手动：
 
 ```bash
 UV_CACHE_DIR=.uv-cache uv run bili-text URL
 ```
 
-**`/tmp` 每次运行都被清理**
+**需要保留中间文件**
 
-本工具下载的音频、WAV 都在临时目录，用完即删，不影响结果。需要保留中间文件时用 `--work-dir ./.cache` 或 `--verbose`。
+本工具下载的音频、WAV 都在临时目录，用完即删，不影响结果。需要保留中间文件或排查问题时，可用 `--verbose` 或 `--work-dir ./.cache`。
 
 **opencc 未安装**
 
@@ -314,6 +325,10 @@ UV_CACHE_DIR=.uv-cache uv run bili-text URL
 bili-text/
 ├── bili-text              # 入口脚本（uv run 包装）
 ├── config.toml            # 默认配置（带注释）
+├── config.local.toml      # 可选个人覆盖配置（git 忽略）
+├── scripts/
+│   ├── add-to-path.sh     # 加入 PATH
+│   └── remove-from-path.sh
 ├── pyproject.toml
 ├── src/bili_text/
 │   ├── cli.py             # 命令行
@@ -332,17 +347,8 @@ bili-text/
 ## 开发
 
 ```bash
-UV_CACHE_DIR=.uv-cache uv sync
-UV_CACHE_DIR=.uv-cache uv run pytest
-```
-
-## Git 与远程仓库
-
-仓库已在开发目录初始化。远程地址需要你提供，然后：
-
-```bash
-git remote add origin <你的仓库地址>
-git push -u origin main
+uv sync
+uv run pytest
 ```
 
 ## 已知限制
@@ -357,4 +363,4 @@ git push -u origin main
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - [whisper.cpp](https://github.com/ggerganov/whisper.cpp)
-- 同目录的 `bili-transcriber/`、`bilibili-auto-transcript/` 提供了字幕降级与 SRT 写作思路。
+- [bili-transcriber](https://github.com/Asaceoo/bili-transcriber)、[bilibili-auto-transcript](https://github.com/54Lynnn/bilibili-auto-transcript) 提供了字幕降级与 SRT 写作思路。
